@@ -5,6 +5,7 @@ from pathlib import Path
 from concurrent.futures import ProcessPoolExecutor
 from PIL import Image
 from .scan import ocr
+from .engines import detect
 from .verification import normalize
 
 
@@ -25,7 +26,7 @@ def measure(args):
             )
         )
     start = time.perf_counter()
-    words = ocr(im, scale)
+    words = ocr(im, scale) if isinstance(scale, int) else detect(im, scale)
     seconds = time.perf_counter() - start
     counts = dict(fields=0, exact=0, blank=0, errors=0)
     for item in labels:
@@ -43,7 +44,7 @@ def measure(args):
     return dict(**counts, seconds=seconds)
 
 
-def run(path):
+def run(path, extra=False):
     if (
         hashlib.sha256(Path(path).read_bytes()).hexdigest()
         != "c31735649e4f441bcbb4fd0f379574f7520b42286e80b01d80b445649d54761f"
@@ -58,7 +59,7 @@ def run(path):
     assert len(keys) == 50
     results = {}
     with ProcessPoolExecutor(max_workers=4) as pool:
-        for scale in [1, 2]:
+        for scale in ["sparse", "neural"] if extra else [1, 2]:
             rows = list(pool.map(measure, [(path, k, scale) for k in keys]))
             summary = {
                 k: sum(r[k] for r in rows)
@@ -70,8 +71,10 @@ def run(path):
                 median_seconds=round(statistics.median(r["seconds"] for r in rows), 3),
             )
             print(results, flush=True)
-            Path("benchmark.json").write_text(json.dumps(results, indent=2))
+            Path("engines.json" if extra else "benchmark.json").write_text(
+                json.dumps(results, indent=2)
+            )
 
 
 if __name__ == "__main__":
-    run(sys.argv[1])
+    run(sys.argv[1], "--extra" in sys.argv)

@@ -1,5 +1,7 @@
 # Multimodal Document Intelligence & Verification
 
+[Try the live invoice reviewer](https://sreeja-applied-ml.lustroustrout2049.chatgpt.site/documents) · Run browser OCR, search for **108.00**, then select the total to export evidence. The demo uses Tesseract.js 5.1.1 on the sample or a PNG or JPEG you choose. PDF processing and neural OCR run locally in Python.
+
 An analyst can search a PDF or scan, select a line and export its source location. The example below uses a fictional invoice. Selecting the total highlights its full line on the original page.
 
 ![Local viewer highlighting an invoice total and its source](review.jpg)
@@ -22,12 +24,14 @@ Native PDF pages use pdfplumber. Pages without a text layer render at twice the 
 
 The [FUNSD](https://guillaumejaume.github.io/FUNSD/) evaluation used the 50 test scans and 809 nonempty annotated answers. OCR ran on whole pages. A word counted toward an answer if its center fell inside the annotated box. Text comparisons ignore case and whitespace differences and preserve punctuation.
 
-| Tesseract 5.5.0 input | Exact | Wrong nonempty | Blank | Median OCR time per page |
+| OCR setting | Exact | Wrong nonempty | Blank | Median OCR time per page |
 | --- | ---: | ---: | ---: | ---: |
 | Original grayscale | 161 (19.9%) | 509 | 139 | 0.450 s |
 | 2× Lanczos grayscale | 239 (29.5%) | 348 | 222 | 0.663 s |
+| 2× sparse text | 239 (29.5%) | 437 | 133 | 0.768 s |
+| RapidOCR on original scans | 270 (33.4%) | 472 | 67 | 3.923 s |
 
-Enlargement recovered 78 more exact answers in aggregate but produced 83 additional blanks. Neither setting is reliable enough for unattended extraction. This benchmark measures reading within known answer locations. It does not evaluate independent field discovery or key-value pairing. The two settings share the same test set. A future selection needs a separate development split.
+Enlargement recovered 78 more exact answers in aggregate but produced 83 additional blanks. Neither setting is reliable enough for unattended extraction. This benchmark measures reading within known answer locations. It does not evaluate independent field discovery or key-value pairing. All four settings share the same test set. A future selection needs a separate development split.
 
 Download the [official archive](https://guillaumejaume.github.io/FUNSD/dataset.zip) and run the following command. The script verifies the archive and writes [aggregate results](benchmark.json). No benchmark documents are redistributed.
 
@@ -40,6 +44,17 @@ The verification module routes missing or ambiguous evidence to review and uses 
     from docintel.verification import reconcile_invoice
     print(reconcile_invoice("100", "8", "108"))
 
-For a separate [Docling](https://github.com/docling-project/docling) layout and table extraction path, install requirements.txt and run the following. Initial use may download weights. The benchmark above covers Tesseract only.
+For a separate [Docling](https://github.com/docling-project/docling) layout and table extraction path, install requirements.txt and run the following. Initial use may download weights. Docling was excluded from the comparison.
 
     python -m docintel.parse path/to/document.pdf
+
+## When to use neural OCR
+
+[RapidOCR](https://github.com/RapidAI/RapidOCR) recovered 31 more exact answers than automatic 2× Tesseract 5.5.0. It also returned 124 more wrong nonempty answers and took nearly six times as long per page at the median. Keep a human review step. The neural path estimates word positions from character spacing inside detected lines, which can misplace words in tight columns. The [extra runs](engines.json) measure Python engines only.
+
+    pip install -r requirements-neural.txt
+    python -m docintel.report path/to/document.pdf neural
+    python -m docintel.report path/to/document.pdf sparse
+    python -m docintel.benchmark dataset.zip --extra
+
+The report still prefers embedded PDF text. Choose sparse for scattered labels or neural to try a second reading of a difficult scan.

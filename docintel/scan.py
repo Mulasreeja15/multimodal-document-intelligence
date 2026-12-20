@@ -6,7 +6,7 @@ from PIL import Image
 from .verification import verify_field
 
 
-def ocr(image, scale=1, page=1):
+def ocr(image, scale=1, page=1, psm=3):
     if scale not in (1, 2):
         raise ValueError("Expected scale 1 or 2")
     w, h = image.size
@@ -17,7 +17,7 @@ def ocr(image, scale=1, page=1):
         buf, "PNG"
     )
     raw = subprocess.run(
-        ["tesseract", "stdin", "stdout", "-l", "eng", "--psm", "3", "tsv"],
+        ["tesseract", "stdin", "stdout", "-l", "eng", "--psm", str(psm), "tsv"],
         input=buf.getvalue(),
         capture_output=True,
         env=dict(os.environ, OMP_THREAD_LIMIT="1"),
@@ -41,13 +41,23 @@ def ocr(image, scale=1, page=1):
     return words
 
 
-def extract(path):
+def extract(path, method="standard"):
+    def read(im, page=1, scale=1):
+        if method == "standard":
+            return ocr(im, scale, page)
+        from .engines import detect
+
+        words = detect(im, method, page)
+        for word in words:
+            word["box"] = [v / scale for v in word["box"]]
+        return words
+
     path = Path(path)
     if path.stat().st_size > 25 * 1024**2:
         raise ValueError("File over 25 MiB")
     if path.suffix.lower() != ".pdf":
         with Image.open(path) as im:
-            return ocr(im)
+            return read(im)
     import pdfplumber, pypdfium2 as pdfium
 
     words = []
@@ -71,7 +81,9 @@ def extract(path):
                 if p.width * p.height * 4 > 32000000:
                     raise ValueError("Page too large")
                 with pdfium.PdfDocument(path) as doc:
-                    words.extend(ocr(doc[i - 1].render(scale=2).to_pil(), page=i))
+                    words.extend(
+                        read(doc[i - 1].render(scale=2).to_pil(), page=i, scale=2)
+                    )
     return words
 
 

@@ -1,0 +1,18 @@
+{
+  "sparse": {
+    "fields": 809,
+    "exact": 239,
+    "blank": 133,
+    "errors": 437,
+    "pages": 50,
+    "median_seconds": 0.768
+  },
+  "neural": {
+    "fields": 809,
+    "exact": 270,
+    "blank": 67,
+    "errors": 472,
+    "pages": 50,
+    "median_seconds": 3.923
+  }
+}

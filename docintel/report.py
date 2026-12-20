@@ -14,9 +14,9 @@ def thumbnail(image):
     return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
 
 
-def build(path):
+def build(path, method="standard"):
     path = Path(path)
-    blocks = group(extract(path))
+    blocks = group(extract(path, method))
     pages = []
 
     def add(im, w, h):
@@ -55,5 +55,8 @@ def build(path):
 if __name__ == "__main__":
     dest = Path("artifacts/review.html")
     dest.parent.mkdir(exist_ok=True)
-    dest.write_text(build(sys.argv[1]), encoding="utf8")
+    dest.write_text(
+        build(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else "standard"),
+        encoding="utf8",
+    )
     print(dest)
