@@ -58,3 +58,11 @@ For a separate [Docling](https://github.com/docling-project/docling) layout and 
     python -m docintel.benchmark dataset.zip --extra
 
 The report still prefers embedded PDF text. Choose sparse for scattered labels or neural to try a second reading of a difficult scan.
+
+## Extract invoice amounts with evidence
+
+    python example.py
+    python -m docintel.invoice artifacts/sample.pdf
+    python -m docintel.invoice path/to/scan.png neural
+
+The extractor groups words by vertical position, then matches English labels to amounts on the same row. JSON includes the amount box in source coordinates, page, row text and minimum word confidence. Native PDF text has no OCR confidence. A score below 85, ambiguous or missing values, or a failed arithmetic check sends the invoice to review. The cutoff is a heuristic. The sample yields 100.00 + 8.00 = 108.00. This narrow invoice parser has no measured FUNSD accuracy.
