@@ -1,6 +1,6 @@
 # Multimodal Document Intelligence & Verification
 
-[Try the live invoice reviewer](https://sreeja-applied-ml.lustroustrout2049.chatgpt.site/documents) · Run browser OCR, search for **108.00**, then select the total to export evidence. The demo uses Tesseract.js 5.1.1 on the sample or a PNG or JPEG you choose. PDF processing and neural OCR run locally in Python.
+[Try the live invoice reviewer](https://sreeja-applied-ml.lustroustrout2049.chatgpt.site/documents) · Run browser OCR, search for **108.00**, then select the total to export evidence. The demo uses Tesseract.js 5.1.1 on the sample, an image or the first page of a PDF. Multi-page review and neural models run locally in Python.
 
 An analyst can search a PDF or scan, select a line and export its source location. The example below uses a fictional invoice. Selecting the total highlights its full line on the original page.
 
@@ -66,3 +66,17 @@ The report still prefers embedded PDF text. Choose sparse for scattered labels o
     python -m docintel.invoice path/to/scan.png neural
 
 The extractor groups words by vertical position, then matches English labels to amounts on the same row. JSON includes the amount box in source coordinates, page, row text and minimum word confidence. Native PDF text has no OCR confidence. A score below 85, ambiguous or missing values, or a failed arithmetic check sends the invoice to review. The cutoff is a heuristic. The sample yields 100.00 + 8.00 = 108.00. This narrow invoice parser has no measured FUNSD accuracy.
+
+## Which words belong to answers?
+
+[LayoutLMv3](https://huggingface.co/microsoft/layoutlmv3-base) tagged answer words with **76.44% F1** (77.53% precision, 75.39% recall) on 50 FUNSD test forms. The experiment used the image plus annotated words and boxes, so this measures classification with clean inputs. OCR exact match remains a separate result.
+
+One CPU epoch updated the final transformer block and binary classifier on 149 training forms, with the earlier layers frozen. The 512-token cap left 8,413 of 8,707 nonempty words for scoring on first subtokens. See [counts and metrics](layout.json). Unzip FUNSD first. The training command saves updated parameters under artifacts.
+
+    pip install -r requirements-models.txt
+    python -m docintel.layout path/to/dataset
+    python -m docintel.second_read path/to/invoice.png
+
+The second command for images runs [SmolVLM](https://huggingface.co/HuggingFaceTB/SmolVLM-256M-Instruct) locally and compares the generated total with OCR. The full image processor read 108.00 on the fictional sample. A 512-pixel experiment with splitting disabled returned “100.”, so the default keeps the full processor. Agreement alone cannot clear a failed invoice check. This is a single example and both models require initial downloads.
+
+The public demo uses PDF.js 5.4.624 and Tesseract.js. Its amount check expects English labels and values on the same line. Use the original page to confirm readings.
