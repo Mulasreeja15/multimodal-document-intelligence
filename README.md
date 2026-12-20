@@ -1,28 +1,45 @@
-# Enterprise Multimodal Document Intelligence & Verification
+# Multimodal Document Intelligence & Verification
 
-A local-first document processing research prototype for evidence-backed extraction and review.
+An analyst can search a PDF or scan, select a line and export its source location. The example below uses a fictional invoice. Selecting the total highlights its full line on the original page.
 
-## Status
-Initial implementation: Docling adapter, evidence matching, invoice arithmetic validation and unit-test fixtures. Integration tests, model benchmarks, visual interface and deployment are not yet verified.
+![Local viewer highlighting an invoice total and its source](review.jpg)
 
-## Design
-PDF/image → Docling layout/OCR → provenance-bearing text and tables → evidence retrieval → structured extraction → validation → human review.
+## Try a document
 
-## Evaluation plan
-Compare native PDF text extraction against layout-aware parsing and OCR on held-out documents. Consider FUNSD for form understanding and PubTables-1M for table structure, subject to dataset terms and resource limits. Report field exact match, evidence localization, abstention coverage, latency and failure cases. Do not tune on the test set. Synthetic fixtures are for software tests only.
+Use Python 3.12 with Tesseract and its English language data installed. The review path runs locally and does not require model downloads.
 
-## Run
-Python 3.11 recommended.
-```bash
-pip install -r requirements.txt
-python -m pytest
-python -m docintel.parse path/to/document.pdf
-```
-Docling may download model weights on first use. No paid API is required by the initial adapter.
+    pip install -r requirements-review.txt
+    python example.py
+    python -m docintel.report path/to/document.pdf
+    python -m docintel.scan path/to/document.pdf "108.00"
+    python -m pytest -q
 
-## References
-- [Docling](https://github.com/docling-project/docling)
-- [Table Transformer](https://github.com/microsoft/table-transformer) — candidate comparison, not integrated yet.
-- [PubTables-1M](https://huggingface.co/datasets/bsmock/pubtables-1m)
+Open artifacts/review.html after either report command. The next report replaces it. This HTML contains the full document as images and extracted text. Keep it private. Exported JSON gives the one-based page, line text and [left, top, width, height] as percentages of the displayed page.
 
-Do not upload confidential documents to public repositories. This prototype does not make autonomous payment decisions.
+Native PDF pages use pdfplumber. Pages without a text layer render at twice the PDF dimensions and pass through Tesseract. Image inputs use Tesseract directly. Pages with a partial text layer can miss text embedded in pictures. The local review path supports up to 30 PDF pages and 25 MiB per file. Use trusted files.
+
+## What happened when the scans were enlarged?
+
+The [FUNSD](https://guillaumejaume.github.io/FUNSD/) evaluation used the 50 test scans and 809 nonempty annotated answers. OCR ran on whole pages. A word counted toward an answer if its center fell inside the annotated box. Text comparisons ignore case and whitespace differences and preserve punctuation.
+
+| Tesseract 5.5.0 input | Exact | Wrong nonempty | Blank | Median OCR time per page |
+| --- | ---: | ---: | ---: | ---: |
+| Original grayscale | 161 (19.9%) | 509 | 139 | 0.450 s |
+| 2× Lanczos grayscale | 239 (29.5%) | 348 | 222 | 0.663 s |
+
+Enlargement recovered 78 more exact answers in aggregate but produced 83 additional blanks. Neither setting is reliable enough for unattended extraction. This benchmark measures reading within known answer locations. It does not evaluate independent field discovery or key-value pairing. The two settings share the same test set. A future selection needs a separate development split.
+
+Download the [official archive](https://guillaumejaume.github.io/FUNSD/dataset.zip) and run the following command. The script verifies the archive and writes [aggregate results](benchmark.json). No benchmark documents are redistributed.
+
+    python -m docintel.benchmark dataset.zip
+
+## Verification and optional layout parsing
+
+The verification module routes missing or ambiguous evidence to review and uses decimal arithmetic for subtotal, tax and total checks. The invoice check is a Python function, separate from the source viewer.
+
+    from docintel.verification import reconcile_invoice
+    print(reconcile_invoice("100", "8", "108"))
+
+For a separate [Docling](https://github.com/docling-project/docling) layout and table extraction path, install requirements.txt and run the following. Initial use may download weights. The benchmark above covers Tesseract only.
+
+    python -m docintel.parse path/to/document.pdf

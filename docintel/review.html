@@ -1,0 +1,39 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Source review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e7e8ed;color:#242441;font:16px/1.5 system-ui}header,main{display:flex;align-items:flex-start;gap:28px;padding:24px 5%}header{background:#262442;color:white;justify-content:space-between}figure{margin:0;position:relative;width:60%;box-shadow:0 4px 18px #2222}img{width:100%;display:block}aside{background:white;padding:24px;width:40%}h1{font:32px Georgia;margin:6px 0 20px}input,button,select{font:inherit;padding:10px;border:1px solid #aaa9ba;background:white;color:inherit;max-width:100%;border-radius:4px}input{width:100%;margin:6px 0}button{cursor:pointer}button:hover,button:focus{border-color:#6841bc}#matches button{display:block;text-align:left;width:100%;margin-top:8px;overflow-wrap:anywhere}#matches button[aria-pressed=true]{background:#efeaff;border-color:#6740bc}i{position:absolute;background:#ffcf3680;outline:2px solid #c47700}p{color:#595773}#save{color:white;background:#50369d}footer{padding:0 5% 26px}@media(max-width:750px){main{flex-direction:column}figure,aside{width:100%}}
+</style>
+<header><b>Document Intelligence</b><span id=counter></span></header><main><figure><img alt="Document page"><i hidden></i></figure><aside><h1>Verify a passage</h1><label>Page <select id=page></select></label><p>Search extracted lines on this page. Select a match to locate its source.</p>
+<label>Text or amount<input id=filter type=search placeholder="Search this page"></label>
+<p id=status aria-live=polite></p><button id=save disabled>Export selected evidence</button><div id=matches></div></aside></main><footer>Local copy · This file contains the document and its extracted text.</footer>
+<script>
+const pages=/*PAGES*/,q=s=>document.querySelector(s),select=q('#page'),mark=q('i'),save=q('#save')
+let active
+pages.forEach((_,i)=>select.add(new Option(i+1,i)))
+function show(){
+ const p=pages[Number(select.value)],s=q('#filter').value.trim().toLowerCase()
+ q('img').src=p.image
+ q('#counter').textContent='Page '+(select.selectedIndex+1)+' of '+pages.length
+ mark.hidden=true;save.disabled=true;active=null
+ const hits=p.lines.filter(l=>l.text.toLowerCase().includes(s))
+ q('#matches').replaceChildren()
+ q('#status').textContent=hits.length+' matching lines'
+ for(const l of hits){
+  const b=document.createElement('button')
+  b.textContent=l.text
+  b.onclick=()=>{
+   q('#matches').querySelectorAll('button').forEach(el=>el.setAttribute('aria-pressed',el===b))
+   ;['left','top','width','height'].forEach((k,i)=>mark.style[k]=l.box[i]+'%')
+   mark.hidden=false;active={page:select.selectedIndex+1,text:l.text,boxPercent:l.box};save.disabled=false
+   mark.scrollIntoView({block:'nearest'})
+  }
+  q('#matches').append(b)
+ }
+}
+save.onclick=()=>{
+ if(!active)return
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(active,null,2)],{type:'application/json'}))
+ a.download='source-line.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)
+}
+select.onchange=show;q('#filter').oninput=show;show()
+</script>
