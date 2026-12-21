@@ -1,10 +1,16 @@
-# Multimodal Document Intelligence & Verification
+# Document Intelligence · Tracing an invoice total back to the page
 
-[Try the live invoice reviewer](https://sreeja-applied-ml.lustroustrout2049.chatgpt.site/documents) · Run browser OCR, search for **108.00**, then select the total to export evidence. The demo uses Tesseract.js 5.1.1 on the sample, an image or the first page of a PDF. Multi-page review and neural models run locally in Python.
+The invoice says **108.00**. A smaller rendering fed to SmolVLM came back as **“100.”** That looks plausible because 100.00 is also on the page. It's the subtotal.
 
-An analyst can search a PDF or scan, select a line and export its source location. The example below uses a fictional invoice. Selecting the total highlights its full line on the original page.
+[Open the sample invoice](https://sreeja-applied-ml.lustroustrout2049.chatgpt.site/documents)
+
+1. Run browser OCR and search for `108.00`.
+2. Select the match to highlight the line it came from.
+3. Check the arithmetic against the page. The 100.00 subtotal plus 8.00 tax accounts for the full 108.00. Export the selected line to keep its location with the value.
 
 ![Local viewer highlighting an invoice total and its source](review.jpg)
+
+The browser uses Tesseract.js 5.1.1 on an image or the first page of a PDF. The SmolVLM experiment and multi-page review run locally in Python.
 
 ## Try a document
 
@@ -20,7 +26,7 @@ Open artifacts/review.html after either report command. The next report replaces
 
 Native PDF pages use pdfplumber. Pages without a text layer render at twice the PDF dimensions and pass through Tesseract. Image inputs use Tesseract directly. Pages with a partial text layer can miss text embedded in pictures. The local review path supports up to 30 PDF pages and 25 MiB per file. Use trusted files.
 
-## What happened when the scans were enlarged?
+## Reading a field when its location is known
 
 The [FUNSD](https://guillaumejaume.github.io/FUNSD/) evaluation used the 50 test scans and 809 nonempty annotated answers. OCR ran on whole pages. A word counted toward an answer if its center fell inside the annotated box. Text comparisons ignore case and whitespace differences and preserve punctuation.
 
@@ -67,7 +73,7 @@ The report still prefers embedded PDF text. Choose sparse for scattered labels o
 
 The extractor groups words by vertical position, then matches English labels to amounts on the same row. JSON includes the amount box in source coordinates, page, row text and minimum word confidence. Native PDF text has no OCR confidence. A score below 85, ambiguous or missing values, or a failed arithmetic check sends the invoice to review. The cutoff is a heuristic. The sample yields 100.00 + 8.00 = 108.00. This narrow invoice parser has no measured FUNSD accuracy.
 
-## Which words belong to answers?
+## Finding answer words when the text is known
 
 [LayoutLMv3](https://huggingface.co/microsoft/layoutlmv3-base) tagged answer words with **76.44% F1** (77.53% precision, 75.39% recall) on 50 FUNSD test forms. The experiment used the image plus annotated words and boxes, so this measures classification with clean inputs. OCR exact match remains a separate result.
 
