@@ -7,7 +7,7 @@ async function firstPage(file){
   const viewport=page.getViewport({scale:Math.min(2,2400/Math.max(natural.width,natural.height))})
   const canvas=document.createElement('canvas')
   canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height)
-  await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise
+  await page.render({canvas,canvasContext:canvas.getContext('2d'),viewport}).promise
   return canvas.toDataURL()
  }finally{await doc.destroy()}
 }
@@ -50,7 +50,7 @@ const runOCR=async()=>{
   show()
   q('#invoice').textContent=verify(lines)
   if(!lines.length)status.textContent='No text found. Try a sharper image.'
- }catch(error){status.textContent='Could not read image. Try a clear English PDF, PNG or JPEG under 8 MB and 16 megapixels.'}
+ }catch(error){console.error(error);status.textContent='Could not read image. Try a clear English PDF, PNG or JPEG under 8 MB and 16 megapixels.'}
  finally{upload.disabled=button.disabled=q('#filter').disabled=false}
 }
 q('#read').onclick=runOCR

@@ -17,6 +17,7 @@ with TemporaryDirectory() as root:
             page = browser.new_page()
             errors, missing = [], []
             page.on("pageerror", lambda e: errors.append(str(e)))
+            page.on("console", lambda m: print("browser:", m.text) if m.type == "error" else None)
             page.on("response", lambda r: missing.append(r.url) if r.status >= 400 and r.url.startswith(base) and not r.url.endswith("/browser.json") else None)
             page.goto(base + "/multimodal-document-intelligence/index.html")
             assert page.locator("#upload").count() == 1

@@ -24,7 +24,7 @@ jobs:
           python pages/prepare_demo.py
           npm install --prefix /tmp/web --no-save pdfjs-dist@5.4.624 tesseract.js@5.1.1 tesseract.js-core@5.1.1 @tesseract.js-data/eng@1.0.0
           mkdir -p public/web-assets
-          cp /tmp/web/node_modules/pdfjs-dist/build/pdf.min.mjs /tmp/web/node_modules/pdfjs-dist/build/pdf.worker.min.mjs public/web-assets/
+          cp /tmp/web/node_modules/pdfjs-dist/legacy/build/pdf.min.mjs /tmp/web/node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs public/web-assets/
           cp /tmp/web/node_modules/tesseract.js/dist/tesseract.min.js /tmp/web/node_modules/tesseract.js/dist/worker.min.js public/web-assets/
           cp /tmp/web/node_modules/tesseract.js-core/*.wasm* public/web-assets/
           find /tmp/web/node_modules/@tesseract.js-data/eng -name eng.traineddata.gz -print -quit | xargs -r -I{} cp {} public/web-assets/eng.traineddata.gz
@@ -32,7 +32,7 @@ jobs:
           touch public/.nojekyll
       - name: Verify at the project subpath
         run: |
-          pip install playwright==1.51.0
+          pip install playwright==1.57.0
           python -m playwright install --with-deps chromium
           python pages/smoke.py
       - uses: actions/upload-pages-artifact@v3
