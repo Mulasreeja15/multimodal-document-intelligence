@@ -1,3 +1,11 @@
+---
+title: Document Intelligence
+sdk: docker
+app_port: 7860
+colorFrom: purple
+colorTo: gray
+---
+
 # Document Intelligence · Tracing an invoice total back to the page
 
 The invoice says **108.00**. A smaller rendering fed to SmolVLM came back as **“100.”** That looks plausible because 100.00 is also on the page. It's the subtotal.
@@ -86,3 +94,12 @@ One CPU epoch updated the final transformer block and binary classifier on 149 t
 The second command for images runs [SmolVLM](https://huggingface.co/HuggingFaceTB/SmolVLM-256M-Instruct) locally and compares the generated total with OCR. The full image processor read 108.00 on the fictional sample. A 512-pixel experiment with splitting disabled returned “100.”, so the default keeps the full processor. Agreement alone cannot clear a failed invoice check. This is a single example and both models require initial downloads.
 
 The public demo uses PDF.js 5.4.624 and Tesseract.js. Its amount check expects English labels and values on the same line. Use the original page to confirm readings.
+
+
+## Hugging Face Spaces (prepared, not deployed)
+
+Use a Docker Space, CPU Basic. Copy this branch into the Space repository (not Git metadata). Copy spaces/Dockerfile to Dockerfile at the Space root; existing local Docker workflows remain unchanged. No API keys required. Never upload .env, credentials, private datasets or untrusted artifacts.
+
+Local check: `docker build -f spaces/Dockerfile -t demo-space .` then `docker run --rm -p 7860:7860 demo-space`. Open http://localhost:7860/. Test before updating the portfolio link. Evaluation results are not production measurements.
+
+The container builds the fictional invoice review from example.py and serves the browser-only OCR logic with locally hosted PDF.js and Tesseract.js. Uploads stay in the browser. Check the sample subtotal, tax and total; then use a non-sensitive PDF or PNG, click Read page with browser OCR, search lines, inspect the source highlight and export evidence. The Python multi-page and neural OCR paths remain local workflows.
