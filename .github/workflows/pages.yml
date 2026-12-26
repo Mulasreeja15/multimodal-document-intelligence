@@ -1,0 +1,55 @@
+name: Build and publish static demo
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build browser assets
+        run: |
+          pip install -r requirements-review.txt
+          python pages/prepare_demo.py
+          npm install --prefix /tmp/web --no-save pdfjs-dist@5.4.624 tesseract.js@5.1.1 tesseract.js-core@5.1.1 @tesseract.js-data/eng@1.0.0
+          mkdir -p public/web-assets
+          cp /tmp/web/node_modules/pdfjs-dist/build/pdf.min.mjs /tmp/web/node_modules/pdfjs-dist/build/pdf.worker.min.mjs public/web-assets/
+          cp /tmp/web/node_modules/tesseract.js/dist/tesseract.min.js /tmp/web/node_modules/tesseract.js/dist/worker.min.js public/web-assets/
+          cp /tmp/web/node_modules/tesseract.js-core/*.wasm* public/web-assets/
+          find /tmp/web/node_modules/@tesseract.js-data/eng -name eng.traineddata.gz -print -quit | xargs -r -I{} cp {} public/web-assets/eng.traineddata.gz
+          test -f public/web-assets/eng.traineddata.gz
+          touch public/.nojekyll
+      - name: Verify at the project subpath
+        run: |
+          pip install playwright==1.51.0
+          python -m playwright install --with-deps chromium
+          python pages/smoke.py
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          path: public
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy reviewed demo
+        id: deployment
+        uses: actions/deploy-pages@v4
