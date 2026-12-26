@@ -10,7 +10,7 @@ colorTo: gray
 
 The invoice says **108.00**. A smaller rendering fed to SmolVLM came back as **“100.”** That looks plausible because 100.00 is also on the page. It's the subtotal.
 
-[Open the sample invoice](https://sreeja-applied-ml.lustroustrout2049.chatgpt.site/documents)
+[Open the sample invoice](https://mulasreeja15.github.io/multimodal-document-intelligence/)
 
 1. Run browser OCR and search for `108.00`.
 2. Select the match to highlight the line it came from.
